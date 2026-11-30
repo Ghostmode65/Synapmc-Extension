@@ -11,6 +11,8 @@ import com.synapmc.TooltipEvents;
 import com.synapmc.event.EventTooltip;
 import com.synapmc.event.EventScoreboard;
 import com.synapmc.ScoreboardUpdate;
+import com.synapmc.TickStartEvents;
+import com.synapmc.event.EventTickStart;
 import xyz.wagyourtail.jsmacros.core.event.BaseEvent;
 import com.synapmc.server.BridgeServer;
 import xyz.wagyourtail.jsmacros.core.Core;
@@ -33,6 +35,7 @@ public final class SynapMcExtension implements Extension, ICoreAccess {
 
         TooltipEvents.register(Core.getInstance().eventRegistry, BaseEvent.class.isInterface() ? null : EventTooltip.class);
         TooltipEvents.register(Core.getInstance().eventRegistry, "Scoreboard", BaseEvent.class.isInterface() ? null : EventScoreboard.class);
+        TickStartEvents.register(Core.getInstance().eventRegistry, BaseEvent.class.isInterface() ? null : EventTickStart.class);
         SynapMcShared.init(this);
         try { Core.getInstance().config.addOptions("synapmc", SynapMcOptions.class); }
         catch (Exception error) { SynapMcShared.error("[SynapMc] Could not register settings: " + error); }
@@ -45,8 +48,14 @@ public final class SynapMcExtension implements Extension, ICoreAccess {
     @Override public String defaultFileExtension() { return ""; }
     @Override public BaseLanguage<?, ?> getLanguage(Core<?, ?> runner) { return null; }
     @Override public Set<Class<? extends BaseLibrary>> getLibraries() {
-        return new LinkedHashSet<Class<? extends BaseLibrary>>(Arrays.<Class<? extends BaseLibrary>>asList(
-                FSynapMc.class, FSynapMc.Tag.class));
+        Set<Class<? extends BaseLibrary>> libraries = new LinkedHashSet<>(Arrays.<Class<? extends BaseLibrary>>asList(FSynapMc.class, FSynapMc.Tag.class));
+        boolean nativeJavaUtils = false;
+        for (String name : new String[]{"xyz.wagyourtail.jsmacros.client.api.library.impl.FJavaUtils", "xyz.wagyourtail.jsmacros.api.library.FJavaUtils"}) {
+            try { Class.forName(name, false, getClass().getClassLoader()); nativeJavaUtils = true; break; }
+            catch (ClassNotFoundException ignored) {}
+        }
+        if (!nativeJavaUtils) libraries.add(FSynapMc.JavaUtils.class);
+        return libraries;
     }
     @Override public BaseWrappedException<?> wrapException(Throwable error) {
         if (SynapMcShared.server != null) SynapMcShared.server.broadcast(BridgeServer.errorJson(error.toString(), null, -1));
@@ -77,6 +86,13 @@ public final class SynapMcExtension implements Extension, ICoreAccess {
         finally { if (event.isCanceled()) update.cancel((Object) null); }
     }
     @Override public Object getServices() { return Core.getInstance().services; }
+    @Override public void triggerTickStartEvent() {
+        Core<?, ?> core = Core.getInstance();
+        BaseEvent event = BaseEvent.class.isInterface()
+            ? (BaseEvent) TickStartEvents.legacyEvent(BaseEvent.class) : new EventTickStart(core);
+        core.profile.triggerEvent(event);
+    }
+    @Override public void logTickStartError(Throwable error) { Core.getInstance().profile.logError(error); }
     @Override public String getJsVersion() { return "legacy"; }
     @Override public String getLanguageForFile(File file) {
         Extension extension = Core.getInstance().extensions.getExtensionForFile(file);

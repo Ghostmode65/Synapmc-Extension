@@ -20,6 +20,25 @@
     "MacroProfileMixin",
     "ProfileStorageMixin",
     "TextHelperMixin",
-    "HeaderIconButtonMixin"
-  ]
+    "HeaderIconButtonMixin",
+    "WorldMixin",
+    "CommandManagerMixin",
+    "InventoryMixin",
+    "RecipeInventoryMixin",
+    "RecipeHelperMixin",
+    "BlockPosMixin",
+    "CyclingButtonMixin",
+    "RectBorderMixin",
+    "ItemDamageMixin",
+    "EntityMethodsMixin",
+    "JavaUtilsMixin",
+    "VillagerTradeMixin",
+    "TradeOfferMixin",
+    "TickStartMixin",
+    "TickStartContextMixin",
+    "Draw3DMergeMixin",
+    "SliderRenderMixin",
+    "SurfaceTransformMixin"
+  ],
+  "plugin": "com.synapmc.ApiMixinPlugin"
 }

@@ -41,6 +41,11 @@ public final class FSynapMc extends PerExecLibrary {
         return service.closeAllContexts(keepThisScriptAlive);
     }
 
+    @Library("JavaUtils")
+    public static final class JavaUtils extends xyz.wagyourtail.jsmacros.core.library.BaseLibrary {
+        public String generateUUID() { return java.util.UUID.randomUUID().toString(); }
+    }
+
     @Library("Tag")
     public static final class Tag extends PerExecLibrary {
         private final FTag tag = new FTag();

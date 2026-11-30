@@ -17,6 +17,8 @@ import com.synapmc.TooltipEvents;
 import com.synapmc.event.EventTooltip;
 import com.synapmc.event.EventScoreboard;
 import com.synapmc.ScoreboardUpdate;
+import com.synapmc.TickStartEvents;
+import com.synapmc.event.EventTickStart;
 
 import java.io.File;
 import java.util.Arrays;
@@ -33,6 +35,7 @@ public final class SynapMcExtension implements Extension, LibraryExtension, ICor
         this.core = core;
         TooltipEvents.register(core.eventRegistry, EventTooltip.class);
         TooltipEvents.register(core.eventRegistry, "Scoreboard", EventScoreboard.class);
+        TickStartEvents.register(core.eventRegistry, EventTickStart.class);
         SynapMcShared.init(this);
         try { core.config.addOptions("synapmc", SynapMcOptions.class); }
         catch (Exception error) { SynapMcShared.error("[SynapMc] Could not register settings: " + error); }
@@ -65,6 +68,8 @@ public final class SynapMcExtension implements Extension, LibraryExtension, ICor
         finally { if (event.isCanceled()) update.cancel((Object) null); }
     }
     @Override public Object getServices() { return core.services; }
+    @Override public void triggerTickStartEvent() { core.profile.triggerEvent(new EventTickStart(core)); }
+    @Override public void logTickStartError(Throwable error) { core.profile.logError(error); }
     @Override public String getJsVersion() { return "community"; }
     @Override public String getLanguageForFile(File file) {
         LanguageExtension extension = core.extensions.getExtensionForFile(file);

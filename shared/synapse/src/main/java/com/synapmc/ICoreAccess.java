@@ -25,6 +25,8 @@ public interface ICoreAccess {
     default Object getServices() { return null; }
     default void triggerTooltipEvent(Object element, TooltipDrawQueue drawings) {}
     default void triggerScoreboardEvent(ScoreboardUpdate update) {}
+    default void triggerTickStartEvent() {}
+    default void logTickStartError(Throwable error) { SynapMcShared.error("[SynapMc] TickStart callback failed: " + error); }
 
     default byte[] httpGet(String address) throws IOException {
         URL url = new URL(address);

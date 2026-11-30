@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
 
-public final class LegacyMixinPlugin implements IMixinConfigPlugin {
+public final class LegacyMixinPlugin extends com.synapmc.ApiMixinPlugin {
     public static boolean supportsScoreboardText(String minecraftVersion) {
         return "1.20.1".equals(minecraftVersion) || modernSidebar(minecraftVersion);
     }
@@ -38,5 +38,4 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
     @Override public void acceptTargets(Set<String> myTargets, Set<String> otherTargets) {}
     @Override public List<String> getMixins() { return null; }
     @Override public void preApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {}
-    @Override public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {}
 }
