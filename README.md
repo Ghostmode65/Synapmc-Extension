@@ -13,7 +13,7 @@ Features | |
 
 |Added |
 |---|
-| JsMacros Community Edition Support `Minecraft versions 1.21.4 - 26.2`|
+| JsMacros Community Edition Support `Minecraft versions 1.21.8`|
 | JsMacros Reloaded Support `Minecraft versions 26.1 - 26.2`|
 | New methods to expand the Api  |
 | Custom Patches |
