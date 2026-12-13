@@ -13,7 +13,6 @@ Features | |
 
 |Added |
 |---|
-
 | New methods to expand the Api  |
 | Custom Patches |
 
