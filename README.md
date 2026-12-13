@@ -13,14 +13,15 @@ Features | |
 
 |Added |
 |---|
-| JsMacros Community Edition Support `Minecraft versions 1.21.8`|
-| JsMacros Reloaded Support `Minecraft versions 26.2`|
+
 | New methods to expand the Api  |
 | Custom Patches |
 
 ## Install as a mod not as an extension
 This requires Fabric and Fabric Api.  <br>
-Minecraft versions 1.20.1 - 26.2 <br>
+| JsMacros Community Edition `Minecraft versions 1.21.8`|
+| JsMacros Reloaded `Minecraft versions 26.2`|
+| JsMacros Legacy `Minecraft versions 1.20.1 - 1.21`|
 
 **⚠️This is still in development**<br> 
 * Functions are subject to change
