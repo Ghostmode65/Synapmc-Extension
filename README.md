@@ -18,9 +18,9 @@ Features | |
 
 ## Install as a mod not as an extension
 This requires Fabric and Fabric Api.  <br>
-| JsMacros Community Edition `Minecraft versions 1.21.8`|
-| JsMacros Reloaded `Minecraft versions 26.2`|
-| JsMacros Legacy `Minecraft versions 1.20.1 - 1.21`|
+JsMacros Community Edition `Minecraft versions 1.21.8` <br>
+JsMacros Reloaded `Minecraft versions 26.2` <br>
+JsMacros Legacy `Minecraft versions 1.20.1 - 1.21` <br>
 
 **⚠️This is still in development**<br> 
 * Functions are subject to change
