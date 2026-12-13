@@ -47,6 +47,12 @@
     "TickStartContextMixin",
     "Draw3DMergeMixin",
     "SliderRenderMixin",
-    "SurfaceTransformMixin"
+    "SurfaceTransformMixin",
+    "AlignableMixin",
+    "WidgetLayoutMixin",
+    "HudDimensionsMixin",
+    "KeybindScreenMixin",
+    "KeybindKeyboardMixin",
+    "KeybindLifecycleMixin"
   ]
 }

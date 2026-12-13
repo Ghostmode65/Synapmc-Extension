@@ -16,6 +16,7 @@ public class ApiMixinPlugin implements IMixinConfigPlugin {
     @Override public List<String> getMixins() { return null; }
     @Override public void preApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {}
     @Override public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
+        if (mixinClassName.endsWith(".AlignableMixin")) LayoutPatches.apply(targetClass);
         if (mixinClassName.endsWith(".LegacyCustomClickEventMixin")) CustomClickEvents.repairEquality(targetClass);
         if (mixinClassName.endsWith(".RecipeHelperMixin")) VanillaRecipePatches.apply(targetClass);
         if (mixinClassName.endsWith(".SliderRenderMixin")) RenderPatches.slider(targetClass);

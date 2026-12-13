@@ -305,7 +305,7 @@ public final class MacroScreenBridge {
                                    String caption, Runnable action) throws Exception {
         String prefix = guiPrefix(screen);
         Class<?> buttonClass = Class.forName(prefix + ".elements.Button");
-        Object font = field(screen, "font", "field_22793");
+        Object font = field(screen, "font", "field_22793", "textRenderer");
         if (font == null) throw new NoSuchFieldException("Minecraft font");
         Constructor<?> constructor = null;
         for (Constructor<?> candidate : buttonClass.getConstructors()) {
@@ -320,7 +320,7 @@ public final class MacroScreenBridge {
     public static Object addTextInput(Object screen, int x, int y, int width, int height,
                                       Consumer<String> onChange) throws Exception {
         String prefix = guiPrefix(screen);
-        Object font = field(screen, "font", "field_22793");
+        Object font = field(screen, "font", "field_22793", "textRenderer");
         if (font == null) throw new NoSuchFieldException("Minecraft font");
         Class<?> inputClass = Class.forName(prefix + ".elements.TextInput");
         for (Constructor<?> constructor : inputClass.getConstructors()) {
@@ -628,7 +628,7 @@ public final class MacroScreenBridge {
         return null;
     }
 
-    private static List<?> children(Object screen) {
+    public static List<?> children(Object screen) {
         try {
             Object value = screen.getClass().getMethod("children").invoke(screen);
             if (value instanceof List) return (List<?>) value;

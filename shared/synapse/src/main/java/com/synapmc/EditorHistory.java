@@ -14,7 +14,16 @@ public final class EditorHistory {
             int y = coordinate(save, "getY", "method_46427", "y", "field_22761");
             int width = coordinate(save, "getWidth", "method_25368", "width", "field_22758");
             int height = coordinate(save, "getHeight", "method_25364", "height", "field_22759");
-            Object button = MacroScreenBridge.addButton(editor, Math.max(0, x - width), y, width, height,
+            // Three controls share the right half; retain the native Close and Save actions.
+            int right = x + width, slot = right / 6, left = right - slot * 3;
+            for (Object widget : MacroScreenBridge.children(editor)) {
+                if (widget != save && coordinate(widget, "getY", "method_46427", "y", "field_22761") == y
+                        && Math.abs(coordinate(widget, "getX", "method_46426", "x", "field_22760") - (x - width)) <= 1) {
+                    MacroScreenBridge.position(widget, left, y, slot, height); break;
+                }
+            }
+            MacroScreenBridge.position(save, left + slot * 2, y, slot, height);
+            Object button = MacroScreenBridge.addButton(editor, left + slot, y, slot, height,
                     "History", () -> open(editor));
             MacroScreenBridge.setTooltip(button, "Browse saved script versions");
             capture(editor);
