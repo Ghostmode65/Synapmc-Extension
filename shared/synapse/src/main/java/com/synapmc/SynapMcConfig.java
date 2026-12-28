@@ -21,7 +21,6 @@ public final class SynapMcConfig {
     public volatile boolean scriptHistory = true;
     public boolean silent = false;
     public volatile boolean chatSayEnabled = true;
-    public volatile int miniLogs = 10;
     public volatile int highlightAlpha = 144;
     public volatile int highlightBrightness = 100;
     public List<Integer> favoriteColors = new ArrayList<>();
@@ -37,7 +36,6 @@ public final class SynapMcConfig {
     public String exeDownloadDir = "";
     public String appimageDownloadDir = "";
     public Map<String, String> unifyFolders = new LinkedHashMap<String, String>();
-    public Map<String, String> tags = new LinkedHashMap<String, String>();
     public Map<String, String> repos = new LinkedHashMap<String, String>();
     public boolean defaultReposInitialized = false;
 
@@ -105,7 +103,6 @@ public final class SynapMcConfig {
     }
 
     private void normalize() {
-        if (miniLogs < 0) miniLogs = 10;
         if (highlightAlpha < 0 || highlightAlpha > 255) highlightAlpha = 144;
         if (highlightBrightness < 0 || highlightBrightness > 100) highlightBrightness = 100;
         favoriteColors = normalizeColors(favoriteColors, 48);
@@ -123,7 +120,6 @@ public final class SynapMcConfig {
             unifyFolders.putIfAbsent("global", "scripts/macros");
         }
         unifyFolders.putIfAbsent("global", "scripts/macros");
-        if (tags == null) tags = new LinkedHashMap<String, String>();
         if (repos == null) repos = new LinkedHashMap<String, String>();
 
         if (!defaultReposInitialized) {

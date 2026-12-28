@@ -66,6 +66,8 @@ declare namespace Packages.com.jsmacrosce.jsmacros.client.api.classes.render {
 }
 
 declare namespace Chat {
+    /** Community: copy text to Minecraft’s clipboard. */
+    function copyToClipboard(text: string): void;
     function toText(text: string): { getString(): string; getWidth(): number };
     function getActionbar(): { getString(): string; getWidth(): number } | null;
 }
@@ -76,7 +78,11 @@ declare namespace World {
 
 declare namespace Packages.xyz.wagyourtail.jsmacros.client.api.classes {
     interface CommandManager { isValidCommand(command: string): boolean; }
-    interface Inventory<T> { containerBoundingBox(): SynapMcContainerBounds; getSlotUnderMouse(): number; }
+    interface Inventory<T> {
+        containerBoundingBox(): SynapMcContainerBounds;
+        getSlotUnderMouse(): number;
+        getContainerTitle(): Packages.xyz.wagyourtail.jsmacros.client.api.helpers.TextHelper | null;
+    }
     interface VillagerInventory { findTrade(nameOrId: string, select: boolean): Packages.xyz.wagyourtail.jsmacros.client.api.helpers.TradeOfferHelper | null; }
 }
 
@@ -99,7 +105,11 @@ declare namespace Packages.xyz.wagyourtail.jsmacros.client.api.helpers.world {
 
 declare namespace Packages.xyz.wagyourtail.jsmacros.client.api.classes.inventory {
     interface CommandManager { isValidCommand(command: string): boolean; }
-    interface Inventory<T> { containerBoundingBox(): SynapMcContainerBounds; getSlotUnderMouse(): number; }
+    interface Inventory<T> {
+        containerBoundingBox(): SynapMcContainerBounds;
+        getSlotUnderMouse(): number;
+        getContainerTitle(): Packages.xyz.wagyourtail.jsmacros.client.api.helper.TextHelper | null;
+    }
     interface VillagerInventory {
         findTrade(nameOrId: string, select: boolean): Packages.xyz.wagyourtail.jsmacros.client.api.helpers.world.entity.TradeOfferHelper | Packages.xyz.wagyourtail.jsmacros.client.api.helper.world.entity.TradeOfferHelper | null;
     }
@@ -127,6 +137,7 @@ declare namespace Packages.xyz.wagyourtail.jsmacros.client.api.helper.screen {
 
 declare namespace Packages.com.jsmacrosce.jsmacros.client.api.library.impl {
     interface FChat {
+        copyToClipboard(text: string): void;
         getActionbar(): Packages.com.jsmacrosce.jsmacros.client.api.helper.TextHelper | null;
         toText(text: string): Packages.com.jsmacrosce.jsmacros.client.api.helper.TextHelper;
     }
@@ -135,7 +146,11 @@ declare namespace Packages.com.jsmacrosce.jsmacros.client.api.library.impl {
 
 declare namespace Packages.com.jsmacrosce.jsmacros.client.api.classes.inventory {
     interface CommandManager { isValidCommand(command: string): boolean; }
-    interface Inventory<T> { containerBoundingBox(): SynapMcContainerBounds; getSlotUnderMouse(): number; }
+    interface Inventory<T> {
+        containerBoundingBox(): SynapMcContainerBounds;
+        getSlotUnderMouse(): number;
+        getContainerTitle(): Packages.com.jsmacrosce.jsmacros.client.api.helper.TextHelper | null;
+    }
     interface VillagerInventory { findTrade(nameOrId: string, select: boolean): Packages.com.jsmacrosce.jsmacros.client.api.helper.world.entity.TradeOfferHelper | null; }
 }
 
@@ -264,4 +279,28 @@ declare namespace Packages.xyz.wagyourtail.jsmacros.api.library {
 
 declare namespace Packages.com.jsmacrosce.jsmacros.api.library {
     interface FJavaUtils { generateUUID(): string; }
+}
+
+
+
+
+interface SynapMcTextQueries {
+    contains(value: string | string[]): boolean;
+    indexOf(value: string, fromIndex?: number): number;
+    startsWith(value: string | string[]): boolean;
+    endsWith(value: string | string[]): boolean;
+    matches(value: string | string[]): boolean;
+    copyToClipboard(): void;
+}
+interface SynapMcInventoryFilters { name?: string | string[]; ID?: string | string[]; id?: string | string[]; lore?: string | string[]; }
+interface SynapMcInventorySearch { lore(text: string | string[], line?: number): number[]; }
+declare namespace Packages.xyz.wagyourtail.jsmacros.client.api.helpers { interface TextHelper extends SynapMcTextQueries {} }
+declare namespace Packages.xyz.wagyourtail.jsmacros.client.api.helper { interface TextHelper extends SynapMcTextQueries {} }
+declare namespace Packages.com.jsmacrosce.jsmacros.client.api.helper { interface TextHelper extends SynapMcTextQueries {} }
+declare namespace Packages.xyz.wagyourtail.jsmacros.client.api.classes { interface Inventory<T> { find(filters: SynapMcInventoryFilters): number[]; find(): SynapMcInventorySearch; } }
+declare namespace Packages.xyz.wagyourtail.jsmacros.client.api.classes.inventory { interface Inventory<T> { find(filters: SynapMcInventoryFilters): number[]; find(): SynapMcInventorySearch; } }
+declare namespace Packages.com.jsmacrosce.jsmacros.client.api.classes.inventory { interface Inventory<T> { find(filters: SynapMcInventoryFilters): number[]; find(): SynapMcInventorySearch; } }
+declare namespace KeyBind {
+    function isKeyPressed(key: string | string[]): boolean;
+    function isBindPressed(bind: string | string[]): boolean;
 }

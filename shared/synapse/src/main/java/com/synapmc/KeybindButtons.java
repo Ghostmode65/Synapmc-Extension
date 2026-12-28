@@ -37,6 +37,36 @@ public final class KeybindButtons {
     }
     private static State state(Object helper) { return ((KeybindButtonAccess) helper).synapmc$keybindState(); }
 
+    public static void setKey(Object helper, String key) {
+        State state = state(helper);
+        if (state == null) throw new IllegalStateException("Not a keybind button");
+        java.util.Objects.requireNonNull(key, "key");
+        Object nativeKey = null;
+        for (String name : new String[]{"com.mojang.blaze3d.platform.InputConstants", "net.minecraft.class_3675", "net.minecraft.client.util.InputUtil"}) {
+            try {
+                Class<?> type = Class.forName(name);
+                for (Method method : type.getMethods()) {
+                    if (Modifier.isStatic(method.getModifiers()) && java.util.Set.of("getKey", "fromTranslationKey", "method_15981").contains(method.getName())
+                            && method.getParameterCount() == 1 && method.getParameterTypes()[0] == String.class) {
+                        nativeKey = method.invoke(null, key);
+                        break;
+                    }
+                }
+                if (nativeKey != null) break;
+            } catch (ClassNotFoundException ignored) { }
+            catch (ReflectiveOperationException error) { throw new IllegalArgumentException("Invalid key: " + key, error); }
+        }
+        if (nativeKey == null) throw new IllegalArgumentException("Invalid key: " + key);
+        Object text = ScriptApiAccess.call(nativeKey, new String[]{"getDisplayName", "getLocalizedText", "method_27445"});
+        Object label = ScriptApiAccess.call(text, new String[]{"getString"});
+        if (!(label instanceof String)) throw new IllegalStateException("Native key name is unavailable");
+        Object screen = state.screen.get();
+        if (screen != null && state.waiting) cancel(screen);
+        state.key = key;
+        state.label = (String) label;
+        ScriptApiAccess.call(helper, new String[]{"setLabel"}, state.label);
+    }
+
     public static void arm(Object helper) {
         State state = state(helper);
         Object screen = state.screen.get();

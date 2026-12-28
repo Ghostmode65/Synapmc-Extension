@@ -142,8 +142,6 @@ public final class ScriptDropService {
 
     public static boolean registerImportedScript(File file, String kind) throws Exception {
         if (file == null || SynapMcShared.core == null) return false;
-        String relative = SynapMcShared.core.getMacroFolder().toPath().toAbsolutePath().normalize()
-                .relativize(file.toPath().toAbsolutePath().normalize()).toString();
         if ("service".equals(kind)) {
             Object serviceTrigger = KeyBindingsTransfer.serviceTrigger(file, false);
             Class<?> serviceTriggerClass = serviceTrigger.getClass();
@@ -166,6 +164,8 @@ public final class ScriptDropService {
 
         String triggerName = SynapMcShared.core.getScriptTriggerClassName();
         Class<?> triggerClass = Class.forName(triggerName);
+        String relative = SharedScriptPaths.nativePath(file,
+                triggerClass.getField("scriptFile").getType() == String.class);
         Class<?> triggerTypeClass = Class.forName(triggerName + "$TriggerType");
         @SuppressWarnings({"rawtypes", "unchecked"}) Object triggerType = Enum.valueOf((Class) triggerTypeClass,
                 "event".equals(kind) ? "EVENT" : "KEY_RISING");
@@ -188,11 +188,15 @@ public final class ScriptDropService {
     public static Path destinationRoot(String directory) {
         String value = directory == null ? "" : directory.replace('\\', '/').trim();
         if (!value.equals("global") && !value.startsWith("global/")) throw new IllegalArgumentException("Destination must start with global/");
-        Path macroRoot = SynapMcShared.core.getMacroFolder().toPath().toAbsolutePath().normalize();
         Path target;
-        try { target = macroRoot.resolve(value).normalize(); }
+        Path global = SharedScriptPaths.sharedFolder("global");
+        try {
+            Path relative = Path.of(value);
+            target = relative.getNameCount() == 1 ? global
+                    : global.resolve(relative.subpath(1, relative.getNameCount())).normalize();
+        }
         catch (java.nio.file.InvalidPathException error) { throw new IllegalArgumentException("Invalid destination"); }
-        if (!target.startsWith(macroRoot.resolve("global"))) throw new IllegalArgumentException("Destination must stay inside global/");
+        if (!target.startsWith(global)) throw new IllegalArgumentException("Destination must stay inside global/");
         return target;
     }
 

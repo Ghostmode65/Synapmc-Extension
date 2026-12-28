@@ -1,6 +1,7 @@
 package com.synapmc.mixin;
 
 import com.synapmc.CuboidMerge;
+import com.synapmc.SphereBuilder;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
@@ -16,7 +17,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(targets = {"@CORE_PACKAGE@.client.api.classes.Draw3D", "@CORE_PACKAGE@.client.api.classes.render.Draw3D"}, remap = false)
 public abstract class Draw3DMergeMixin {
+    @Unique public SphereBuilder sphereBuilder() { return new SphereBuilder(this,"@CORE_PACKAGE@"); }
     @Unique private volatile CuboidMerge synapmc$mergedCuboids;
+    @Unique public void synapmc$invalidateCuboids() { synapmc$mergedCuboids=null; }
 
     @Unique public Object mergeCuboids() {
         List<?> source = CuboidMerge.source(this);

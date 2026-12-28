@@ -10,10 +10,6 @@ public final class SynapMcOptions {
     public boolean getScriptHistory() { return (Boolean) SynapMcSettingsUi.get("scriptHistory"); }
     public void setScriptHistory(boolean value) { SynapMcSettingsUi.set("scriptHistory", value); }
 
-    @Option(translationKey = "synapmc.settings.miniLogs", group = {"synapmc.settings"}, setter = "setMiniLogs")
-    public int getMiniLogs() { return (Integer) SynapMcSettingsUi.get("miniLogs"); }
-    public void setMiniLogs(int value) { SynapMcSettingsUi.set("miniLogs", value); }
-
     @Option(translationKey = "synapmc.settings.autorunEnabled", group = {"synapmc.settings"}, setter = "setAutorunEnabled")
     public boolean getAutorunEnabled() { return (Boolean) SynapMcSettingsUi.get("autorunEnabled"); }
     public void setAutorunEnabled(boolean value) { SynapMcSettingsUi.set("autorunEnabled", value); }

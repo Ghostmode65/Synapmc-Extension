@@ -12,13 +12,20 @@ public final class LanguageAccess {
     public static Map<String, String> available(Object manager) {
         Map<String, String> result = new LinkedHashMap<String, String>();
         if (manager == null) return result;
-        for (Method method : manager.getClass().getMethods()) {
-            if (method.getParameterCount() != 0 || !(method.getName().toLowerCase().contains("extension"))) continue;
-            try { collect(method.invoke(manager), result); } catch (Exception ignored) { }
+        // Discovery also runs from the history monitor while extensions initialize.
+        // Never invoke loadExtensions (or getters that would start another load).
+        try {
+            if (Boolean.TRUE.equals(manager.getClass().getMethod("notLoaded").invoke(manager))) return result;
+        } catch (ReflectiveOperationException ignored) { }
+        for (String name : new String[] {"getAllLanguageExtensions", "getAllExtensions"}) {
+            try {
+                collect(manager.getClass().getMethod(name).invoke(manager), result);
+                return result;
+            } catch (ReflectiveOperationException ignored) { }
         }
         for (Class<?> type = manager.getClass(); type != null; type = type.getSuperclass()) {
             for (Field field : type.getDeclaredFields()) {
-                if (!field.getName().toLowerCase().contains("extension")) continue;
+                if (!field.getName().equals("extensions") && !field.getName().equals("languageExtensions")) continue;
                 try { field.setAccessible(true); collect(field.get(manager), result); } catch (Exception ignored) { }
             }
         }

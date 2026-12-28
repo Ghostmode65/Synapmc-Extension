@@ -19,7 +19,6 @@ public final class SynapMcSettingsUi {
             case "scriptHistory": return config.scriptHistory;
             case "silent": return config.silent;
             case "chatSayEnabled": return config.chatSayEnabled;
-            case "miniLogs": return config.miniLogs;
             case "highlightAlpha": return config.highlightAlpha;
             case "highlightBrightness": return config.highlightBrightness;
             case "tcpPortEnabled": return config.tcpPortEnabled;
@@ -77,7 +76,6 @@ public final class SynapMcSettingsUi {
         names.put("synapmc.settings.scriptHistory", "Script History");
         names.put("synapmc.settings.silent", "Silence Logs");
         names.put("synapmc.settings.chatSayEnabled", "Chat Say");
-        names.put("synapmc.settings.miniLogs", "Mini Logs");
         names.put("synapmc.settings.tcpPortEnabled", "Enable TCP bridge");
         names.put("synapmc.settings.tcpPort", "Port");
         names.put("synapmc.settings.tcpPortPassword", "Password");

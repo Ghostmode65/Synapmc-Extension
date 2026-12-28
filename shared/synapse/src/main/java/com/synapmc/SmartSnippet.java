@@ -28,12 +28,14 @@ public final class SmartSnippet {
 
     public static Insertion insert(String source, int start, int end, String snippet) {
         if (start < 0 || end < start || end > source.length()) throw new IllegalArgumentException("Invalid selection");
-        boolean smartIndent = snippet.contains("#indent");
         String code = snippet.replace("\r\n", "\n").replace('\r', '\n');
+        boolean indentStart = code.startsWith("#indent");
+        boolean indentEnd = code.matches("(?s).*#indent[ \t\n]*$");
+        boolean smartIndent = indentStart || indentEnd;
         // Wrapper markers can sit beside code or on their own lines. Remove their
         // separators without stripping the first line's relative indentation.
         code = code.replaceFirst("^#indent[ \\t\\n]?", "")
-                .replaceFirst("[ \\t\\n]?#indent$", "").replace("#indent", "");
+                .replaceFirst("[ \\t\\n]?#indent[ \\t\\n]*$", "").replace("#indent", "");
         int lineStart = source.lastIndexOf('\n', Math.max(-1, start - 1)) + 1;
         int lineEnd = source.indexOf('\n', end);
         if (lineEnd < 0) lineEnd = source.length();
@@ -47,7 +49,7 @@ public final class SmartSnippet {
         code = code.replace("#space", " ");
         String newline = source.contains("\r\n") ? "\r\n" : "\n";
         StringBuilder text = new StringBuilder();
-        if (smartIndent && !before.isBlank()) text.append(newline).append(indent);
+        if (indentStart && !before.isBlank()) text.append(newline).append(indent);
         int cursor = -1;
         for (int i = 0; i < code.length();) {
             if (code.startsWith("#mouse", i)) {
@@ -60,7 +62,7 @@ public final class SmartSnippet {
             } else text.append(code.charAt(i++));
         }
         if (cursor < 0) cursor = text.length();
-        if (smartIndent && !after.isBlank()) text.append(newline).append(indent);
+        if (indentEnd && !after.isBlank()) text.append(newline).append(indent);
         return new Insertion(start, end - start, text.toString(), start + cursor);
     }
 

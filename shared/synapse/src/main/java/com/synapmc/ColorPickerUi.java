@@ -10,6 +10,7 @@ public final class ColorPickerUi {
     private final ColorLiteral original;
     private final Consumer<String> apply;
     private Object hexInput;
+    private boolean rgbOutput;
     private float hue;
     private float saturation;
     private float brightness;
@@ -58,6 +59,7 @@ public final class ColorPickerUi {
             hexInput = MacroScreenBridge.addTextInput(screen, left + 32, top + gridHeight + 26,
                     gridWidth - 8, 13, this::readHex);
             updateHex();
+            MacroScreenBridge.addButton(screen, left, top + gridHeight + 44, 48, 16, "Hex/RGB", () -> rgbOutput = !rgbOutput);
             MacroScreenBridge.addButton(screen, left, top + gridHeight + 64, gridWidth / 2 - 2, 20, "Apply", this::apply);
             MacroScreenBridge.addButton(screen, left + gridWidth / 2 + 2, top + gridHeight + 64,
                     gridWidth / 2 + 22, 20, "Cancel", () -> MacroScreenBridge.back(screen));
@@ -140,7 +142,8 @@ public final class ColorPickerUi {
     private void apply() {
         readHex(MacroScreenBridge.inputValue(hexInput));
         if (!error.isEmpty()) return;
-        try { apply.accept(original.format(color())); }
+        int selected = color();
+        try { apply.accept(rgbOutput ? ((selected >> 16 & 255) + ", " + (selected >> 8 & 255) + ", " + (selected & 255)) : original.format(selected)); }
         catch (IllegalStateException failure) { error = failure.getMessage(); return; }
         EditorPalette.remember(color());
         MacroScreenBridge.back(screen);
@@ -238,6 +241,7 @@ public final class ColorPickerUi {
         setting(context, "Alpha", alphaY, highlightAlpha / 255f);
         setting(context, "Brightness", brightnessY, highlightBrightness / 100f);
         MacroScreenBridge.drawText(context, screen, "Color Picker", left, top - 16, 0xFFFFFFFF);
+        MacroScreenBridge.drawText(context, screen, rgbOutput ? "RGB" : "Hex", left + 52, top + gridHeight + 48, 0xFFFFFFFF);
         for (int y = 0; y < gridHeight; y += 4) for (int x = 0; x < gridWidth; x += 4)
             GuiPaint.fill(context, screen, left + x, top + y, left + Math.min(gridWidth, x + 4), top + Math.min(gridHeight, y + 4),
                     Color.HSBtoRGB(hue, (float) x / (gridWidth - 1), 1 - (float) y / (gridHeight - 1)));
@@ -255,7 +259,7 @@ public final class ColorPickerUi {
         GuiPaint.fill(context, screen, left, top + gridHeight + 24, left + 24, top + gridHeight + 42, color());
         marker(context, left + Math.round(saturation * (gridWidth - 1)), top + Math.round((1 - brightness) * (gridHeight - 1)));
         marker(context, left + gridWidth + 16, top + Math.round(hue * (gridHeight - 1)));
-        if (!error.isEmpty()) MacroScreenBridge.drawText(context, screen, error, left, top + gridHeight + 48, 0xFFFF7777);
+        if (!error.isEmpty()) MacroScreenBridge.drawText(context, screen, error, left, top - 28, 0xFFFF7777);
     }
 
     private void palette(Object context, String title, List<Integer> colors, int paletteTop, int page) {

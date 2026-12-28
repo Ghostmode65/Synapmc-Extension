@@ -8,7 +8,7 @@ public final class UiLayout {
     private UiLayout() {}
 
     public static String normalize(String value) {
-        Objects.requireNonNull(value, "Alignment is required");
+        if (value==null) throw new AlignmentException();
         return switch (value.toLowerCase(Locale.ROOT)) {
             case "left" -> "leftonleft";
             case "right" -> "rightonright";
@@ -34,7 +34,7 @@ public final class UiLayout {
         String normalized = normalize(alignment);
         String[] parts = normalized.split("on", -1);
         if (parts.length == 1) parts = new String[]{parts[0], parts[0]};
-        if (parts.length != 2) throw new IllegalArgumentException("Invalid alignment: " + alignment);
+        if (parts.length != 2) throw new AlignmentException();
         int ownPercent = percent(parts[0], horizontal), targetPercent = percent(parts[1], horizontal);
         int targetStart = other == null ? 0 : start(other, horizontal);
         int targetSize = other == null ? parentSize(element, horizontal) : size(other, horizontal);
@@ -48,7 +48,7 @@ public final class UiLayout {
         if (value.equals("center")) return 50;
         if (value.equals(horizontal ? "right" : "bottom")) return 100;
         if (value.matches("(?:100|[0-9]{1,2})%")) return Integer.parseInt(value.substring(0, value.length() - 1));
-        throw new IllegalArgumentException("Invalid " + (horizontal ? "horizontal" : "vertical") + " alignment: " + value);
+        throw new AlignmentException();
     }
 
     public static Object stack(Object anchor, Object[] elements, String alignment, int padding, boolean vertical) {
@@ -86,6 +86,10 @@ public final class UiLayout {
         return horizontal ? number(element, "getScaledWidth", "getWidth") : number(element, "getScaledHeight", "getHeight");
     }
     private static int parentSize(Object element, boolean horizontal) {
+        if (element instanceof ScrollWidgetAccess access && access.synapmc$getWidgetFrame()!=null) {
+            ScrollingFrame frame=access.synapmc$getWidgetFrame();
+            return horizontal ? frame.contentWidth():frame.getCanvasSize();
+        }
         Object value = ScriptApiAccess.call(element, new String[]{horizontal ? "getParentWidth" : "getParentHeight"});
         if (value instanceof Number) return ((Number) value).intValue();
         Object screen = ScriptApiAccess.screen();

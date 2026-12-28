@@ -10,7 +10,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.Map;
 
 public final class SynapMcShared {
@@ -37,11 +36,11 @@ public final class SynapMcShared {
             new File(roamingDir, directory).mkdirs();
         }
         saveConfig();
-        try { SharedProfiles.initialize(); }
-        catch (Exception error) { error("[SynapMc] Could not load shared profiles: " + error.getMessage()); }
         try { GitHubProjects.open().syncUnifiedFolder(); }
         catch (IOException error) { error("[SynapMc] Could not load Git projects: " + error.getMessage()); }
         refreshUnifyFolders();
+        try { SharedProfiles.initialize(); }
+        catch (Exception error) { error("[SynapMc] Could not load shared profiles: " + error.getMessage()); }
         refreshTcp();
         RepoManager.getInstance().init(roamingDir);
         if (config.autorunEnabled) runAutorun();
@@ -74,39 +73,10 @@ public final class SynapMcShared {
         }
     }
 
-    public static Map<String, String> builtInTags() {
-        Map<String, String> tags = new LinkedHashMap<String, String>();
-        tags.put("library", new File(roamingDir, "scripts/library").getAbsolutePath());
-        tags.put("macros", new File(roamingDir, "scripts/macros").getAbsolutePath());
-        File minecraft = core != null ? core.getMinecraftDir() : null;
-        if (minecraft != null) {
-            tags.put("minecraft", minecraft.getAbsolutePath());
-            String mods = new File(minecraft, "mods").getAbsolutePath();
-            tags.put("mods", mods);
-            tags.put("mod", mods);
-
-        }
-        tags.put("desktop", new File(System.getProperty("user.home"), "Desktop").getAbsolutePath());
-        return tags;
-    }
-
     public static File resolvePath(String input) {
         if (input == null || input.isEmpty()) return roamingDir;
-        if (!input.startsWith("@")) {
-            File file = new File(input);
-            return file.isAbsolute() ? file : new File(roamingDir, input);
-        }
-        int slash = input.indexOf('/');
-        int backslash = input.indexOf('\\');
-        if (slash < 0 || (backslash >= 0 && backslash < slash)) slash = backslash;
-        String key = slash < 0 ? input.substring(1) : input.substring(1, slash);
-        String rest = slash < 0 ? "" : input.substring(slash + 1);
-        String base = builtInTags().get(key);
-        if (base == null && config != null && config.tags != null) base = config.tags.get(key);
-        if (base == null) throw new IllegalArgumentException("Unknown tag @" + key);
-        File directory = new File(base);
-        if (!directory.isAbsolute()) directory = new File(roamingDir, base);
-        return rest.isEmpty() ? directory : new File(directory, rest);
+        File file = new File(input);
+        return file.isAbsolute() ? file : new File(roamingDir, input);
     }
 
     public static void info(String message) {

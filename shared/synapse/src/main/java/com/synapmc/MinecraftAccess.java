@@ -8,8 +8,8 @@ import java.lang.reflect.Method;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -54,31 +54,25 @@ public final class MinecraftAccess {
     }
 
     private static boolean onClientThread(Object minecraft, BooleanSupplier action) {
-        if (Boolean.TRUE.equals(invoke(minecraft, "isOnThread", "method_18854"))) {
+        if (Boolean.TRUE.equals(invoke(minecraft, "isSameThread", "isOnThread", "method_18854"))) {
             return action.getAsBoolean();
         }
-        CountDownLatch done = new CountDownLatch(1);
-        AtomicBoolean result = new AtomicBoolean(false);
-        Runnable change = () -> {
-            try {
-                result.set(action.getAsBoolean());
-            } catch (RuntimeException e) {
-                SynapMcShared.error("[SynapMc] Fullscreen operation failed: " + e.getMessage());
-            } finally {
-                done.countDown();
-            }
-        };
+        Object profile = SynapMcShared.core == null ? null : SynapMcShared.core.getProfile();
+        if (Boolean.TRUE.equals(invoke(profile, "checkJoinedThreadStack"))) {
+            SynapMcShared.error("[SynapMc] Fullscreen cannot wait for a joined client thread; use Client.runAtTickStart");
+            return false;
+        }
+        FutureTask<Boolean> change = new FutureTask<>(action::getAsBoolean);
         try {
             minecraft.getClass().getMethod("execute", Runnable.class).invoke(minecraft, change);
-            if (!done.await(5, TimeUnit.SECONDS)) {
-                SynapMcShared.error("[SynapMc] Timed out reading or changing fullscreen mode");
-                return false;
-            }
-            return result.get();
+            return change.get(5, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
+            change.cancel(false);
             Thread.currentThread().interrupt();
             return false;
         } catch (Exception e) {
+            // A queued request must not change the window after reporting failure.
+            change.cancel(false);
             SynapMcShared.error("[SynapMc] Could not access fullscreen mode: " + e.getMessage());
             return false;
         }
@@ -97,24 +91,22 @@ public final class MinecraftAccess {
         }
         if (((Boolean) current) == enabled) return true;
 
-        Object options = field(minecraft, "options", "field_1690");
-        Object fullscreenOption = invoke(options, "getFullscreen", "method_42447");
-        if (fullscreenOption != null) {
-            invokeWithValue(fullscreenOption, enabled, "setValue", "method_41748");
-        }
-        if (Boolean.TRUE.equals(invoke(window, "isFullscreen", "method_4498")) != enabled
-                && !invokeVoid(window, "toggleFullscreen", "method_4500")) {
+        // Follow Minecraft's F11 path, including its platform-specific window handling.
+        // Mojang mappings spell this toggleFullScreen (capital S) on Reloaded.
+        if (!invokeVoid(window, "toggleFullScreen", "toggleFullscreen", "method_4500")) {
             SynapMcShared.error("[SynapMc] Minecraft window cannot toggle fullscreen");
             return false;
         }
 
-        boolean changed = Boolean.TRUE.equals(invoke(window, "isFullscreen", "method_4498")) == enabled;
+        boolean changed = Boolean.valueOf(enabled).equals(invoke(window, "isFullscreen", "method_4498"));
+        Object options = field(minecraft, "options", "field_1690");
+        Object fullscreenOption = invoke(options, "fullscreen", "getFullscreen", "method_42447");
         if (changed && fullscreenOption != null) {
-            Object saved = invoke(fullscreenOption, "getValue", "method_41753");
+            Object saved = invoke(fullscreenOption, "get", "getValue", "method_41753");
             if (!Boolean.valueOf(enabled).equals(saved)) {
-                invokeWithValue(fullscreenOption, enabled, "setValue", "method_41748");
+                invokeWithValue(fullscreenOption, enabled, "set", "setValue", "method_41748");
             }
-            invokeVoid(options, "write", "method_1640");
+            invokeVoid(options, "save", "write", "method_1640");
         }
         return changed;
     }
@@ -164,15 +156,21 @@ public final class MinecraftAccess {
             Runnable task = () -> {
                 try {
                     Object hud = invoke(client, "getInGameHud");
-                    if (hud == null) hud = field(client, "inGameHud", "field_1705");
-                    Object chat = invoke(hud, "getChatHud", "method_1743");
-                    Class<?> text = Class.forName("net.minecraft.text.Text");
-                    Object literal = text.getMethod("literal", String.class).invoke(null, "[SynapMc] " + message);
-                    chat.getClass().getMethod("addMessage", text).invoke(chat, literal);
+                    if (hud == null) hud = field(client, "inGameHud", "gui", "field_1705");
+                    Object nestedHud = field(hud, "hud");
+                    if (nestedHud != null) hud = nestedHud;
+                    Object chat = invoke(hud, "getChatHud", "getChat", "method_1743");
+                    Object text = literal(textClass(), "[SynapMc] " + message);
+                    for (Method method : chat.getClass().getMethods()) {
+                        if ((method.getName().equals("addMessage") || method.getName().equals("method_1740"))
+                                && method.getParameterCount() == 1 && method.getParameterTypes()[0].isInstance(text)) {
+                            method.invoke(chat, text); return;
+                        }
+                    }
                 } catch (Exception ignored) {
                 }
             };
-            if (Boolean.TRUE.equals(invoke(client, "isOnThread"))) task.run();
+            if (Boolean.TRUE.equals(invoke(client, "isOnThread", "method_18854"))) task.run();
             else client.getClass().getMethod("execute", Runnable.class).invoke(client, task);
         } catch (Exception ignored) {
         }
@@ -317,30 +315,6 @@ public final class MinecraftAccess {
         return openEditor(file, line, null);
     }
 
-    public static void showChatComponent(Object message) {
-        MacroScreenBridge.onClient(() -> {
-            try {
-                Object hud = field(client(), "gui", "inGameHud", "field_1705");
-                Object nestedHud = field(hud, "hud");
-                if (nestedHud != null) hud = nestedHud;
-                Object chat = invoke(hud, "getChat", "getChatHud", "method_1743");
-                if (chat == null) throw new IllegalStateException("Chat is unavailable");
-                for (String name : new String[] {"jsmacros_addMessageBypass", "addMessage", "method_1740"}) {
-                    for (Method method : chat.getClass().getMethods()) {
-                        if (method.getName().equals(name)
-                                && method.getParameterCount() == 1 && method.getParameterTypes()[0].isInstance(message)) {
-                            method.invoke(chat, message);
-                            return;
-                        }
-                    }
-                }
-                throw new NoSuchMethodException("Chat.addMessage");
-            } catch (Exception error) {
-                SynapMcShared.error("[SynapMc] Could not show error: " + error);
-            }
-        });
-    }
-
     public static void copyToClipboard(String text) {
         MacroScreenBridge.onClient(() -> {
             try {
@@ -352,7 +326,7 @@ public final class MinecraftAccess {
                 }
                 throw new NoSuchMethodException("Keyboard.setClipboard");
             } catch (Exception error) {
-                SynapMcShared.error("[SynapMc] Could not copy error: " + error);
+                SynapMcShared.error("[SynapMc] Could not copy text: " + error);
             }
         });
     }
@@ -368,26 +342,6 @@ public final class MinecraftAccess {
             catch (NoSuchMethodException ignored) { }
         }
         throw new NoSuchMethodException("Platform.openUri");
-    }
-
-    public static void openFile(File file) {
-        MacroScreenBridge.onClient(() -> {
-            try {
-                Object platform = invokeStatic("net.minecraft.util.Util", "getPlatform");
-                if (platform == null) platform = invokeStatic("net.minecraft.Util", "getPlatform");
-                if (platform == null) platform = invokeStatic("net.minecraft.class_156", "method_668");
-                if (platform == null) throw new IllegalStateException("Desktop platform is unavailable");
-                for (Method method : platform.getClass().getMethods()) {
-                    if (method.getParameterCount() == 1 && method.getParameterTypes()[0] == File.class) {
-                        method.invoke(platform, file);
-                        return;
-                    }
-                }
-                throw new NoSuchMethodException("Platform.openFile");
-            } catch (Exception error) {
-                SynapMcShared.error("[SynapMc] Could not open file: " + error);
-            }
-        });
     }
 
     public static boolean openEditor(File file, int line, Object parent) {

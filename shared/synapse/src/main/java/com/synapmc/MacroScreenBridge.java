@@ -54,7 +54,7 @@ public final class MacroScreenBridge {
             buttons.add(profiles);
             Object importer = headerButton(screen, header, 1, profileX + switchStep, switchWidth, "⮋",
                     () -> openImporter(screen));
-            setTooltip(importer, "Import");
+            setTooltip(importer, "Import scripts: drop files or folders, or choose files");
             buttons.add(importer);
             Object repository = headerButton(screen, header, 2, profileX + 2 * switchStep, switchWidth,
                     REPOSITORY_ICONS[0], MacroScreenBridge::openRepoBrowser);
@@ -169,12 +169,6 @@ public final class MacroScreenBridge {
 
     public static String importerContext(Object importer) { return importerContexts.get(importer); }
 
-    public static void openHub(Object parent) {
-        try {
-            showChild(parent, Class.forName(screenVariant("com.synapmc.SynapMcScreen", parent)).getConstructor().newInstance());
-        } catch (Exception error) { SynapMcShared.error("[SynapMc] Could not open SynapMc: " + error); }
-    }
-
     public static void openProfiles(Object parent) {
         try {
             showChild(parent, Class.forName(screenVariant("com.synapmc.ProfilesScreen", parent)).getConstructor().newInstance());
@@ -219,7 +213,7 @@ public final class MacroScreenBridge {
         return guiPrefix(screen).substring(0, guiPrefix(screen).indexOf(".wagyourgui")) + ".jsmacros";
     }
 
-    private static String widgetCaption(Object widget) {
+    public static String widgetCaption(Object widget) {
         Object label = field(widget, "message", "field_22754");
         for (String name : new String[] {"getMessage", "method_25369"}) {
             try { label = widget.getClass().getMethod(name).invoke(widget); break; }
@@ -236,8 +230,11 @@ public final class MacroScreenBridge {
                 }
             } catch (ReflectiveOperationException ignored) { }
         }
-        try { return (String) label.getClass().getMethod("getString").invoke(label); }
-        catch (ReflectiveOperationException ignored) { return ""; }
+        for (String name : new String[] {"getString", "method_10851"}) {
+            try { return (String) label.getClass().getMethod(name).invoke(label); }
+            catch (ReflectiveOperationException ignored) { }
+        }
+        return "";
     }
 
     public static void openRepoBrowser() {

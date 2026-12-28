@@ -1,6 +1,7 @@
 package com.synapmc.mixin;
 
 import com.synapmc.BoxBorder;
+import com.synapmc.RoundedRectAccess;
 import java.util.ArrayList;
 import java.util.List;
 import org.spongepowered.asm.mixin.Mixin;
@@ -11,9 +12,16 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Pseudo
-@Mixin(targets = "@CORE_PACKAGE@.client.api.classes.render.components.Rect", remap = false)
-public abstract class RectBorderMixin {
+@Mixin(targets = {"@CORE_PACKAGE@.client.api.classes.render.components.Rect", "@CORE_PACKAGE@.client.api.sharedclasses.RenderCommon$Rect"}, remap = false)
+public abstract class RectBorderMixin implements RoundedRectAccess {
     @Unique private List<BoxBorder> synapmc$borders;
+    @Unique private double synapmc$cornerRadius;
+    @Unique private int synapmc$roundedCorners=15;
+    public double synapmc$getCornerRadius() { return synapmc$cornerRadius; }
+    public void synapmc$setCornerRadius(double radius) { synapmc$cornerRadius=radius; }
+    public int synapmc$getRoundedCorners() { return synapmc$roundedCorners; }
+    public void synapmc$setRoundedCorners(int corners) { synapmc$roundedCorners=corners; }
+    public List<BoxBorder> synapmc$getBorders() { return synapmc$borders; }
     @Unique public BoxBorder addBorder(int color, int alpha, double thickness) {
         BoxBorder border = new BoxBorder(this, "@CORE_PACKAGE@", color, alpha, thickness);
         if (synapmc$borders == null) synapmc$borders = new ArrayList<>();

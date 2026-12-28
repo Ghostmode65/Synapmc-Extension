@@ -65,6 +65,11 @@ public final class ScriptApiAccess {
         return field(hud, "overlayMessage", "overlayMessageString", "overlayMessageText", "field_2018");
     }
 
+    /** Reads the captured inventory screen's native title without flattening its styles. */
+    public static Object containerTitle(Object inventory) {
+        return call(field(inventory, "inventory"), new String[]{"getTitle", "method_25440"});
+    }
+
     public static Object wrapText(Object text, Class<?> helper) {
         if (text == null) return null;
         try {
@@ -74,31 +79,22 @@ public final class ScriptApiAccess {
             for (var constructor : helper.getConstructors())
                 if (constructor.getParameterCount() == 1 && constructor.getParameterTypes()[0].isInstance(text))
                     return constructor.newInstance(text);
-        } catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot wrap action bar text", e); }
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot wrap text", e); }
         throw new IllegalStateException("TextHelper factory is unavailable");
     }
 
-    public static boolean isValidCommand(String command) {
-        if (command == null || command.isBlank()) return false;
-        if (command.startsWith("/")) command = command.substring(1);
-        Object network = call(client(), new String[]{"getConnection", "getNetworkHandler", "method_1562"});
-        Object dispatcher = call(network, new String[]{"getCommands", "getCommandDispatcher", "method_2886"});
-        Object source = call(network, new String[]{"getSuggestionsProvider", "getCommandSource", "method_2875"});
-        return validCommand(dispatcher, source, command);
-    }
-
-    public static boolean validCommand(Object dispatcher, Object source, String command) {
-        if (dispatcher == null || source == null || command == null || command.isBlank()) return false;
-        try {
-            Object parse = call(dispatcher, new String[]{"parse"}, command, source);
-            Object reader = call(parse, new String[]{"getReader"});
-            Object context = call(parse, new String[]{"getContext"});
-            Object errors = call(parse, new String[]{"getExceptions"});
-            while (call(context, new String[]{"getChild"}) != null) context = call(context, new String[]{"getChild"});
-            return Boolean.FALSE.equals(call(reader, new String[]{"canRead"}))
-                && errors instanceof java.util.Map && ((java.util.Map<?, ?>) errors).isEmpty()
-                && call(context, new String[]{"getCommand"}) != null;
-        } catch (IllegalStateException e) { return false; }
+    /** Check the command name against the same client-visible list as CommandManager. */
+    public static boolean isValidCommand(Object manager, String command) {
+        if (manager == null || command == null) return false;
+        String input = command.strip();
+        if (input.startsWith("/")) input = input.substring(1);
+        if (input.isEmpty()) return false;
+        int end = 0;
+        while (end < input.length() && !Character.isWhitespace(input.charAt(end))) end++;
+        if (end == 0) return false;
+        String name = input.substring(0, end);
+        Object commands = call(manager, new String[]{"getValidCommands"});
+        return commands instanceof java.util.Collection<?> && ((java.util.Collection<?>) commands).contains(name);
     }
 
     public static Object center(Object block, double yOffset) {

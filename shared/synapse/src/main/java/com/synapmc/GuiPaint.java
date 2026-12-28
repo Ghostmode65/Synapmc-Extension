@@ -30,11 +30,22 @@ public final class GuiPaint {
                         }
                     }
                 }
+                if (fill == null) {
+                    try {
+                        Class<?> drawable=Class.forName("net.minecraft.class_332");
+                        for (Method method:drawable.getMethods()) {
+                            if (method.getName().equals("method_25294") && Modifier.isStatic(method.getModifiers())
+                                    && method.getParameterCount()==6 && method.getParameterTypes()[0].isInstance(context)) {
+                                fill=method; break;
+                            }
+                        }
+                    } catch (ClassNotFoundException ignored) {}
+                }
                 if (fill == null) throw new NoSuchMethodException("Minecraft GUI fill");
                 fills.put(context.getClass(), fill);
             }
             if (fill.getParameterCount() == 5) fill.invoke(context, x1, y1, x2, y2, color);
             else fill.invoke(null, context, x1, y1, x2, y2, color);
-        } catch (ReflectiveOperationException error) { throw new IllegalStateException("Could not draw color picker", error); }
+        } catch (ReflectiveOperationException error) { throw new IllegalStateException("Could not draw GUI rectangle", error); }
     }
 }

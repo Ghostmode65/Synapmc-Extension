@@ -44,15 +44,15 @@ public final class TextClickEvents {
                 case "change_page" -> "page";
                 default -> "value";
             };
-            if (!payload.equals("value") && result.containsKey("value")) {
-                Object legacy = result.remove("value");
-                result.putIfAbsent(payload, legacy);
+            if (!payload.equals("value") && result.containsKey(payload)) {
+                Object typed = result.remove(payload);
+                result.put("value", typed);
             }
-            if (payload.equals("page") && result.get("page") != null) {
-                Object page = result.get("page");
-                if (page instanceof Number number) result.put("page", number.intValue());
-                else try { result.put("page", Integer.parseInt(page.toString())); }
-                catch (NumberFormatException ignored) { /* Preserve older events with a nonnumeric value. */ }
+            if (payload.equals("page") && result.get("value") != null) {
+                Object page = result.get("value");
+                if (page instanceof Number number) result.put("value", number.intValue());
+                else try { result.put("value", Integer.parseInt(page.toString())); }
+                catch (NumberFormatException ignored) { /* Preserve nonnumeric page values. */ }
             }
             events.add(result);
             break;

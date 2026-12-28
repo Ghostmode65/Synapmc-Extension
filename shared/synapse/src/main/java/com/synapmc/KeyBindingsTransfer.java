@@ -39,10 +39,7 @@ public final class KeyBindingsTransfer {
     }
 
     private static Path absolute(Object file) {
-        Path path = file instanceof Path ? (Path) file : file instanceof File
-                ? ((File) file).toPath() : Path.of(file.toString());
-        return (path.isAbsolute() ? path : SynapMcShared.core.getMacroFolder().toPath().resolve(path))
-                .toAbsolutePath().normalize();
+        return SharedScriptPaths.absolute(file);
     }
 
     private static Registration readTrigger(Object trigger) throws Exception {
@@ -51,7 +48,8 @@ public final class KeyBindingsTransfer {
         row.event = (String) trigger.getClass().getField("event").get(trigger);
         row.file = absolute(trigger.getClass().getField("scriptFile").get(trigger)).toString();
         row.enabled = trigger.getClass().getField("enabled").getBoolean(trigger);
-        row.joined = trigger.getClass().getField("joined").getBoolean(trigger);
+        try { row.joined = trigger.getClass().getField("joined").getBoolean(trigger); }
+        catch (NoSuchFieldException oldLegacy) { row.joined = false; }
         return row;
     }
 
@@ -80,13 +78,18 @@ public final class KeyBindingsTransfer {
 
 
     public static Object serviceTrigger(File file, boolean enabled) throws Exception {
+        file = absolute(file).toFile();
         String name = SynapMcShared.core.getScriptTriggerClassName();
         String corePackage = name.substring(0, name.lastIndexOf(".config."));
         Class<?> type = Class.forName(corePackage + ".service.ServiceTrigger");
-        try { return type.getConstructor(Path.class, boolean.class).newInstance(file.toPath(), enabled); }
+        Object trigger;
+        try { trigger = type.getConstructor(Path.class, boolean.class).newInstance(file.toPath(), enabled); }
         catch (NoSuchMethodException ignored) {
-            return type.getConstructor(File.class, boolean.class).newInstance(file, enabled);
+            trigger = type.getConstructor(File.class, boolean.class).newInstance(file, enabled);
         }
+        var field = type.getField("file");
+        if (field.getType() == String.class) field.set(trigger, SharedScriptPaths.nativePath(file, true));
+        return trigger;
     }
 
     private static boolean isKey(String type) { return type.startsWith("KEY_"); }
@@ -125,8 +128,7 @@ public final class KeyBindingsTransfer {
             if (!existing.add(identity(row))) { skipped++; continue; }
             boolean enabled = row.enabled;
             if (isKey(row.type) && !keys.add(row.event.toLowerCase(java.util.Locale.ROOT))) { enabled = false; disabled++; }
-            String relative = SynapMcShared.core.getMacroFolder().toPath().toAbsolutePath().normalize()
-                    .relativize(Path.of(row.file).toAbsolutePath().normalize()).toString();
+            String relative = SharedScriptPaths.nativePath(row.file, triggerClass.getField("scriptFile").getType() == String.class);
             Object trigger = triggerClass.getConstructor(typeClass, String.class, String.class, boolean.class, boolean.class)
                     .newInstance(Enum.valueOf(typeClass, row.type), row.event, relative, enabled, row.joined);
             registry.getClass().getMethod("addScriptTrigger", triggerClass).invoke(registry, trigger);

@@ -48,7 +48,7 @@ public final class SynapMcExtension implements Extension, ICoreAccess {
     @Override public String defaultFileExtension() { return ""; }
     @Override public BaseLanguage<?, ?> getLanguage(Core<?, ?> runner) { return null; }
     @Override public Set<Class<? extends BaseLibrary>> getLibraries() {
-        Set<Class<? extends BaseLibrary>> libraries = new LinkedHashSet<>(Arrays.<Class<? extends BaseLibrary>>asList(FSynapMc.class, FSynapMc.Tag.class));
+        Set<Class<? extends BaseLibrary>> libraries = new LinkedHashSet<>(Arrays.<Class<? extends BaseLibrary>>asList(FSynapMc.class));
         boolean nativeJavaUtils = false;
         for (String name : new String[]{"xyz.wagyourtail.jsmacros.client.api.library.impl.FJavaUtils", "xyz.wagyourtail.jsmacros.api.library.FJavaUtils"}) {
             try { Class.forName(name, false, getClass().getClassLoader()); nativeJavaUtils = true; break; }

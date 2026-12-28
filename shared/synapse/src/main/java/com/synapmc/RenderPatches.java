@@ -43,7 +43,75 @@ public final class RenderPatches implements Opcodes {
     }
 
     public static void surface(ClassNode type) {
+        // Older Legacy renderers already consult renderBack; only repair missing implementations.
+        boolean missingBack = type.methods.stream().noneMatch(method ->
+                java.util.Arrays.stream(method.instructions.toArray()).anyMatch(instruction ->
+                        instruction instanceof FieldInsnNode field && field.getOpcode() == GETFIELD && field.name.equals("renderBack")));
         for (MethodNode method : type.methods) {
+            if (method.name.equals("resolveRenderPos") && method.desc.startsWith("(F)L")
+                    && java.util.Arrays.stream(method.instructions.toArray()).noneMatch(instruction ->
+                    instruction instanceof MethodInsnNode call && call.name.equals("entityPosition"))) {
+                for (AbstractInsnNode instruction : method.instructions.toArray()) if (instruction.getOpcode() == ARETURN) {
+                    InsnList following = new InsnList();
+                    following.add(new VarInsnNode(ALOAD, 0));
+                    following.add(new VarInsnNode(FLOAD, 1));
+                    following.add(new MethodInsnNode(INVOKESTATIC, "com/synapmc/SurfaceTransforms", "entityPosition",
+                            "(Ljava/lang/Object;Ljava/lang/Object;F)Ljava/lang/Object;", false));
+                    following.add(new TypeInsnNode(CHECKCAST, Type.getReturnType(method.desc).getInternalName()));
+                    method.instructions.insertBefore(instruction, following);
+                }
+                method.maxStack += 2;
+            }
+            if ((method.access & ACC_STATIC) == 0 && java.util.Arrays.stream(method.instructions.toArray()).noneMatch(instruction ->
+                    instruction instanceof MethodInsnNode call && call.owner.equals("com/synapmc/SurfaceBorder"))) {
+                boolean bordered = false;
+                for (AbstractInsnNode instruction : method.instructions.toArray()) {
+                    if (instruction instanceof MethodInsnNode call && call.owner.equals(type.name)
+                            && call.name.equals("getElementsByZIndex") && call.desc.equals("()Ljava/util/Iterator;")) {
+                        InsnList border = new InsnList();
+                        border.add(new VarInsnNode(ALOAD, 0));
+                        border.add(new MethodInsnNode(INVOKESTATIC, "com/synapmc/SurfaceBorder", "iterator",
+                                "(Ljava/util/Iterator;Ljava/lang/Object;)Ljava/util/Iterator;", false));
+                        method.instructions.insert(call, border);
+                        bordered = true;
+                    }
+                }
+                if (bordered) method.maxStack++;
+            }
+            if (missingBack && method.name.equals("render")) {
+                Type[] args = Type.getArgumentTypes(method.desc);
+                boolean deferred = args.length == 3 && args[1].getDescriptor().equals("Lnet/minecraft/client/renderer/SubmitNodeCollector;");
+                if (args.length == 3 && (deferred || args[1].getDescriptor().equals("Lnet/minecraft/class_4597;"))
+                        && java.util.Arrays.stream(method.instructions.toArray()).noneMatch(instruction ->
+                        instruction instanceof MethodInsnNode call && Set.of("com/synapmc/SurfaceBackRendering", "com/synapmc/QueuedSurfaceBackRendering").contains(call.owner))) {
+                    InsnList buffers = new InsnList();
+                    buffers.add(new VarInsnNode(ALOAD, 0));
+                    buffers.add(new VarInsnNode(ALOAD, 2));
+                    buffers.add(new MethodInsnNode(INVOKESTATIC, deferred ? "com/synapmc/QueuedSurfaceBackRendering" : "com/synapmc/SurfaceBackRendering",
+                            deferred ? "collector" : "provider",
+                            "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;", false));
+                    buffers.add(new TypeInsnNode(CHECKCAST, args[1].getInternalName()));
+                    buffers.add(new VarInsnNode(ASTORE, 2));
+                    method.instructions.insert(buffers);
+                    method.maxStack = Math.max(method.maxStack, 2);
+                }
+            }
+            if (method.name.equals("render") || method.name.equals("buildSurfaceTransform")) {
+                boolean clamped = false;
+                for (AbstractInsnNode instruction : method.instructions.toArray()) {
+                    if (instruction instanceof FieldInsnNode field && field.getOpcode() == GETFIELD
+                            && field.name.equals("x") && field.desc.equals("D")
+                            && previousCode(field) instanceof FieldInsnNode rotations && rotations.name.equals("rotations")) {
+                        InsnList clamp = new InsnList();
+                        clamp.add(new VarInsnNode(ALOAD, 0));
+                        clamp.add(new MethodInsnNode(INVOKESTATIC, "com/synapmc/SurfaceTransforms", "clampPitch",
+                                "(DLjava/lang/Object;)D", false));
+                        method.instructions.insert(field, clamp);
+                        clamped = true;
+                    }
+                }
+                if (clamped) method.maxStack++;
+            }
             if (method.name.equals("buildSurfaceTransform") && method.desc.endsWith("Lorg/joml/Matrix4f;")) {
                 long translations = java.util.Arrays.stream(method.instructions.toArray())
                         .filter(instruction -> instruction instanceof MethodInsnNode call && call.name.equals("translate")).count();
@@ -118,6 +186,46 @@ public final class RenderPatches implements Opcodes {
             if (method.localVariables != null) method.localVariables.removeIf(local -> !retained.contains(local.start) || !retained.contains(local.end));
             for (AbstractInsnNode instruction : method.instructions.toArray())
                 if (instruction instanceof FrameNode) method.instructions.remove(instruction);
+        }
+    }
+
+    public static void queuedPhase(ClassNode type) {
+        for (MethodNode method : type.methods) {
+            if (!method.name.equals("submit") || Type.getArgumentTypes(method.desc).length != 1) continue;
+            InsnList tag = new InsnList();
+            tag.add(new VarInsnNode(ALOAD, 1));
+            tag.add(new MethodInsnNode(INVOKESTATIC, "com/synapmc/QueuedSurfaceBackRendering", "tagSubmit", "(Ljava/lang/Object;)V", false));
+            method.instructions.insert(tag);
+            method.maxStack = Math.max(method.maxStack, 1);
+        }
+    }
+
+    public static void queuedFeature(ClassNode type) {
+        for (MethodNode method : type.methods) {
+            if (method.name.equals("prepareGroup"))
+                for (AbstractInsnNode instruction : method.instructions.toArray())
+                    if (instruction instanceof MethodInsnNode call && call.name.equals("buildGroup"))
+                        method.instructions.set(call, new MethodInsnNode(INVOKESTATIC, "com/synapmc/QueuedSurfaceBackRendering", "buildGroups",
+                                "(Ljava/lang/Object;Ljava/lang/Object;Ljava/util/List;)V", false));
+            if (method.name.equals("getVertexBuilder")) {
+                Type argument = Type.getArgumentTypes(method.desc)[0];
+                InsnList layer = new InsnList();
+                layer.add(new MethodInsnNode(INVOKESTATIC, "com/synapmc/SurfaceClip", "flush", "()V", false));
+                layer.add(new VarInsnNode(ALOAD, 1));
+                layer.add(new MethodInsnNode(INVOKESTATIC, "com/synapmc/QueuedSurfaceBackRendering", "layer", "(Ljava/lang/Object;)Ljava/lang/Object;", false));
+                layer.add(new TypeInsnNode(CHECKCAST, argument.getInternalName()));
+                layer.add(new VarInsnNode(ASTORE, 1));
+                method.instructions.insert(layer);
+                Type result=Type.getReturnType(method.desc);
+                for (AbstractInsnNode instruction:method.instructions.toArray()) if (instruction.getOpcode()==ARETURN) {
+                    InsnList clip=new InsnList();
+                    clip.add(new VarInsnNode(ALOAD,1));
+                    clip.add(new MethodInsnNode(INVOKESTATIC,"com/synapmc/SurfaceClip","consumer","(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",false));
+                    clip.add(new TypeInsnNode(CHECKCAST,result.getInternalName()));
+                    method.instructions.insertBefore(instruction,clip);
+                }
+                method.maxStack = Math.max(method.maxStack, 2);
+            }
         }
     }
 

@@ -8,6 +8,10 @@ public interface KeybindButtonAccess {
         KeybindButtons.State state = synapmc$keybindState();
         return state == null ? null : state.key();
     }
+    default Object setKey(String key) {
+        KeybindButtons.setKey(this, key);
+        return this;
+    }
     default boolean isWaitingForKey() {
         KeybindButtons.State state = synapmc$keybindState();
         return state != null && state.waiting();

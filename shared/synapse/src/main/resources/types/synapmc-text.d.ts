@@ -1,8 +1,8 @@
 /** Detached click-event fields in a Java list; null when no click events exist. */
 interface SynapMcClickEvent {
     get(name: "action"): string;
-    get(name: "command" | "url" | "path" | "value" | "id"): string | null;
-    get(name: "page"): number | string | null;
+    get(name: "value"): string | number | null;
+    get(name: "id"): string | null;
     get(name: string): unknown;
 }
 

@@ -7,7 +7,6 @@ import com.synapmc.library.FDownload;
 import com.synapmc.library.FEditor;
 import com.synapmc.library.FPort;
 import com.synapmc.library.FSynapse;
-import com.synapmc.library.FTag;
 
 import java.io.File;
 import java.util.Map;
@@ -15,17 +14,13 @@ import java.util.Map;
 @Library("synapmc")
 public final class FSynapMc extends PerExecLibrary {
     private final FSynapse service;
-    private final FEditor editor = new FEditor();
+    public final String version = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("synapmc").map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse("unknown");
 
     public FSynapMc(BaseScriptContext<?> ctx) {
         super(ctx);
         service = new FSynapse(ctx.runner, ctx);
     }
 
-    public boolean openEditor(String file) { return editor.open(file); }
-    public boolean openEditor(String file, int line) { return editor.open(file, line); }
-    public boolean openEditor(File file) { return editor.open(file); }
-    public boolean openEditor(File file, int line) { return editor.open(file, line); }
 
     public String roaming() { return service.roaming(); }
     public FPort port() { return new FPort(); }
@@ -40,15 +35,8 @@ public final class FSynapMc extends PerExecLibrary {
         return service.closeAllContexts(keepThisScriptAlive);
     }
 
-    @Library("Tag")
-    public static final class Tag extends PerExecLibrary {
-        private final FTag tag = new FTag();
-        public Tag(BaseScriptContext<?> ctx) { super(ctx); }
-        public Map<String, String> list() { return tag.list(); }
-        public String add(String name, String directory) { return tag.add(name, directory); }
-        public boolean remove(String name) { return tag.remove(name); }
-        public String toString(String taggedPath) { return tag.toString(taggedPath); }
-    }
+
+
 
 
 }

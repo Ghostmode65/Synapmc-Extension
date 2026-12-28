@@ -3,10 +3,10 @@ package com.synapmc;
 /** Container background bounds in scaled GUI pixels. */
 public final class ContainerBounds {
     public final int x, y, width, height;
-    private final String corePackage;
+    private final Object screen;
 
     public ContainerBounds(Object screen, String corePackage) {
-        this.corePackage = corePackage;
+        this.screen = screen;
         x = number(screen, "leftPos", "x", "field_2776");
         y = number(screen, "topPos", "y", "field_2800");
         width = number(screen, "imageWidth", "backgroundWidth", "field_2792");
@@ -19,17 +19,13 @@ public final class ContainerBounds {
         return ((Number) value).intValue();
     }
 
-    /** Add the returned native Rect to a Draw2D with reAddElement. */
+    /** Create a rectangle owned by the container screen, at its background bounds. */
     public Object createBox(int color, int alpha, int fillColor, int fillAlpha, boolean fill) {
-        try {
-            Class<?> rect;
-            try { rect = Class.forName(corePackage + ".client.api.classes.render.components.Rect"); }
-            catch (ClassNotFoundException e) { rect = Class.forName(corePackage + ".client.api.sharedclasses.RenderCommon$Rect"); }
-            Object box = rect.getConstructor(int.class, int.class, int.class, int.class, int.class,
-                    int.class, float.class, int.class)
-                .newInstance(x, y, x + width, y + height, fillColor, fill ? fillAlpha : 0, 0f, 0);
-            ScriptApiAccess.call(box, new String[]{"addBorder"}, color, alpha, 1.0);
-            return box;
-        } catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot create container box", e); }
+        Object box = ScriptApiAccess.call(screen, new String[]{"addRect"},
+                x, y, x + width, y + height, fillColor, fill ? fillAlpha : 0);
+        if (box == null) throw new IllegalStateException("Container screen cannot add rectangles");
+        if (ScriptApiAccess.call(box, new String[]{"addBorder"}, color, alpha, 1.0) == null)
+            throw new IllegalStateException("Rectangle borders are unavailable");
+        return box;
     }
 }

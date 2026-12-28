@@ -32,6 +32,8 @@ public final class BoxBorder {
     }
 
     public Lines getLines() { return lines; }
+    public double thickness() { return ((Number)ScriptApiAccess.field(lines.top,"width")).doubleValue(); }
+    public int color() { return ((Number)ScriptApiAccess.field(lines.top,"color")).intValue(); }
 
     public BoxBorder reAlign() {
         int x1 = number("x1"), y1 = number("y1"), x2 = number("x2"), y2 = number("y2");

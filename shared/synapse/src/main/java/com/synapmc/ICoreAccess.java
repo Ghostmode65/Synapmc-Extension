@@ -74,7 +74,6 @@ public interface ICoreAccess {
     }
     default void saveConfig() { SynapMcShared.saveConfig(); }
     default Map<String, String> getUnifyFolders() { return SynapMcShared.config.unifyFolders; }
-    default Map<String, String> getPathTags() { return SynapMcShared.config.tags; }
     default String getJsMacrosApiVersion() {
         String version = getJsVersion();
         if ("community".equalsIgnoreCase(version)) return "2.0.0";

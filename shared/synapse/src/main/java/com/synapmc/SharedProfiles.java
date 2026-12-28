@@ -121,7 +121,6 @@ public final class SharedProfiles {
 
     private static Archive snapshot(NativeProfiles.Access access, Archive previous) throws Exception {
         Archive archive = new Archive(); archive.startup = access.startup();
-        Path root = SynapMcShared.core.getMacroFolder().toPath().toAbsolutePath().normalize();
         for (var entry : access.profiles().entrySet()) {
             List<Binding> rows = new ArrayList<>();
             for (Object trigger : entry.getValue()) {
@@ -129,8 +128,7 @@ public final class SharedProfiles {
                 String kind = type.getField("triggerType").get(trigger).toString();
                 String event = (String) type.getField("event").get(trigger);
                 Object file = type.getField("scriptFile").get(trigger);
-                Path path = file instanceof Path p ? p : file instanceof File f ? f.toPath() : Path.of(file.toString());
-                String absolute = (path.isAbsolute() ? path : root.resolve(path)).normalize().toString();
+                String absolute = SharedScriptPaths.absolute(file).toString();
                 boolean enabled = type.getField("enabled").getBoolean(trigger);
                 boolean joined;
                 try { joined = type.getField("joined").getBoolean(trigger); }
@@ -153,7 +151,6 @@ public final class SharedProfiles {
         Class<?> trigger = Class.forName(SynapMcShared.core.getScriptTriggerClassName());
         Class<? extends Enum> kind = (Class<? extends Enum>) Class.forName(trigger.getName() + "$TriggerType");
         boolean relativePaths = trigger.getField("scriptFile").getType() == String.class;
-        Path root = SynapMcShared.core.getMacroFolder().toPath().toAbsolutePath().normalize();
         Map<String, List<Object>> profiles = new LinkedHashMap<>();
         for (var entry : archive.profiles.entrySet()) {
             List<Object> rows = new ArrayList<>();
@@ -161,7 +158,7 @@ public final class SharedProfiles {
                 Object type = Enum.valueOf(kind, row.type());
                 // Old Legacy joins String paths to its own macro folder using File.
                 // Its runtime needs a relative path, even for a script outside that folder.
-                String file = relativePaths ? root.relativize(Path.of(row.file())).toString() : row.file();
+                String file = SharedScriptPaths.nativePath(row.file(), relativePaths);
                 try { rows.add(trigger.getConstructor(kind, String.class, String.class, boolean.class, boolean.class)
                         .newInstance(type, row.event(), file, row.enabled(), row.joined())); }
                 catch (NoSuchMethodException legacy) {
@@ -186,6 +183,9 @@ public final class SharedProfiles {
                 if (row == null || row.type() == null || row.event() == null || row.file() == null || !Path.of(row.file()).isAbsolute())
                     throw new IOException("Invalid shared binding in " + entry.getKey());
             }
+            entry.setValue(entry.getValue().stream().map(row -> new Binding(row.type(), row.event(),
+                    SharedScriptPaths.absolute(row.file()).toString(), row.enabled(), row.joined()))
+                    .collect(java.util.stream.Collectors.toCollection(ArrayList::new)));
         }
         return archive;
     }

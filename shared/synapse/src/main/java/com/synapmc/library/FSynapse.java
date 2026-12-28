@@ -87,7 +87,6 @@ public final class FSynapse {
         values.put("scriptHistory", cfg.scriptHistory);
         values.put("silent", cfg.silent);
         values.put("chatSayEnabled", cfg.chatSayEnabled);
-        values.put("miniLogs", cfg.miniLogs);
         values.put("highlightAlpha", cfg.highlightAlpha);
         values.put("highlightBrightness", cfg.highlightBrightness);
         values.put("tcpPortEnabled", cfg.tcpPortEnabled);
@@ -98,7 +97,6 @@ public final class FSynapse {
         values.put("logExecuted", cfg.logExecuted);
         values.put("downloadMaxMb", cfg.downloadMaxMb);
         values.put("unifyFolders", new LinkedHashMap<String, String>(cfg.unifyFolders));
-        values.put("tags", new LinkedHashMap<String, String>(cfg.tags));
         return values;
     }
 
@@ -119,13 +117,6 @@ public final class FSynapse {
                 if (!Double.isFinite(highlight) || Math.rint(highlight) != highlight || highlight < 0 || highlight > maximum) return false;
                 if (settingName.equals("highlightAlpha")) cfg.highlightAlpha = (int) highlight;
                 else cfg.highlightBrightness = (int) highlight;
-                break;
-            case "miniLogs":
-                if (!(value instanceof Number)) return false;
-                double threshold = ((Number) value).doubleValue();
-                if (!Double.isFinite(threshold) || Math.rint(threshold) != threshold
-                        || threshold < 0 || threshold > Integer.MAX_VALUE) return false;
-                cfg.miniLogs = ((Number) value).intValue();
                 break;
             case "scriptHistory":
                 if (!(value instanceof Boolean)) return false;
@@ -183,7 +174,6 @@ public final class FSynapse {
                 cfg.downloadMaxMb = ((Number) value).intValue();
                 break;
             case "unifyFolders":
-            case "tags":
                 if (!(value instanceof Map<?, ?>)) return false;
                 Map<String, String> folders = new LinkedHashMap<String, String>();
                 for (Map.Entry<?, ?> entry : ((Map<?, ?>) value).entrySet()) {
@@ -202,8 +192,7 @@ public final class FSynapse {
                     folders.put(name, directory);
                 }
                 refreshUnify = settingName.equals("unifyFolders");
-                if (refreshUnify) cfg.unifyFolders = folders;
-                else cfg.tags = folders;
+                cfg.unifyFolders = folders;
                 break;
             default:
                 return false;
@@ -222,7 +211,6 @@ public final class FSynapse {
         switch (name) {
             case "highlightAlpha": cfg.highlightAlpha = (Integer) previous; break;
             case "highlightBrightness": cfg.highlightBrightness = (Integer) previous; break;
-            case "miniLogs": cfg.miniLogs = (Integer) previous; break;
             case "autorunEnabled": cfg.autorunEnabled = (Boolean) previous; break;
             case "scriptHistory": cfg.scriptHistory = (Boolean) previous; break;
             case "silent": cfg.silent = (Boolean) previous; break;
@@ -235,7 +223,6 @@ public final class FSynapse {
             case "logExecuted": cfg.logExecuted = (Boolean) previous; break;
             case "downloadMaxMb": cfg.downloadMaxMb = (Integer) previous; break;
             case "unifyFolders": cfg.unifyFolders = (Map<String, String>) previous; break;
-            case "tags": cfg.tags = (Map<String, String>) previous; break;
             default: break;
         }
     }
